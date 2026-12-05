@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        package: [proton-cachyos, proton-cachyos-v3, dw-proton]
+        package: [proton-cachyos, proton-cachyos-v3, proton-cachyos-nightly, proton-cachyos-nightly-v3, dw-proton]
     steps:
       - uses: actions/checkout@v4
         with:

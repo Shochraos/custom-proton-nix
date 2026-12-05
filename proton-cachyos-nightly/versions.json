@@ -1,0 +1,9 @@
+{
+  "base": "11.0",
+  "release": "20261203",
+  "revision": "base-232-gbc770fda",
+  "hashes": {
+    "x86_64": "sha512-wipSFljJfm2NnLWm0zEUhP3ds80OxOzsPt7PbXi0ARxc3Iwl5VGFeazdh/rJcGwx3BgmkIcKgwaSqrxEiaQE2A==",
+    "x86_64_v3": "sha512-yW3LhlXm4UBDGALVBHQGXCsEwT311IQl+24w0yWZWJBb975dEfy4jq+WScUnl4qpU2ry8iltWjDcsZkOdmBs7Q=="
+  }
+}

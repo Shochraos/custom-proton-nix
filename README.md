@@ -2,7 +2,7 @@
 
 ## Summary
 
-Nix packages for [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos) and [DW-Proton](https://dawn.wine/dawn-winery/dwproton), for Steam on `x86_64-linux`.
+Nix packages for [Proton-CachyOS](https://github.com/CachyOS/proton-cachyos) (stable and nightly) and [DW-Proton](https://dawn.wine/dawn-winery/dwproton), for Steam on `x86_64-linux`.
 
 The packaging, update automation, and documentation are maintained with AI assistance. Packages install prebuilt upstream release archives; this repository does not compile Proton from source. Read what you install.
 
@@ -40,19 +40,23 @@ Rebuild your configuration, restart Steam, and select a tool in the game's Prope
 
 - `proton-cachyos`: baseline `x86_64` build and the flake's `default` package.
 - `proton-cachyos-v3`: `x86_64_v3` build; requires a CPU supporting the full x86-64-v3 feature set, including AVX2, BMI2, and FMA. Confirm support before selecting it.
+- `proton-cachyos-nightly`: baseline `x86_64` build of the pinned CachyOS nightly snapshot from its development branch.
+- `proton-cachyos-nightly-v3`: `x86_64_v3` build of the same nightly snapshot, with the same CPU requirement as `proton-cachyos-v3`.
 - `dw-proton`: Dawn Winery's Proton build.
 
-Use only one CachyOS variant at a time: both install as `proton-cachyos-slr` and share the same Steam identity. Replace the baseline attribute with `proton-cachyos-v3` to switch. The display name, `Proton-CachyOS-<base>-<release>-<arch>`, identifies the selected variant. DW uses the versioned identity `DW-Proton-<base>-<release>` and installs separately as `dw-proton`.
+Use only one stable CachyOS variant at a time: both install as `proton-cachyos-slr` and share the same Steam identity. Replace the baseline attribute with `proton-cachyos-v3` to switch. The display name, `Proton-CachyOS-<base>-<release>-<arch>`, identifies the selected variant. The same rule applies to the two nightly variants, which share the identity `proton-cachyos-nightly` and the display name `Proton-CachyOS-Nightly-<base>-<release>-<revision>-<arch>`. A stable and a nightly variant can be installed side by side. DW uses the versioned identity `DW-Proton-<base>-<release>` and installs separately as `dw-proton`.
 
-When migrating from `Shochraos/dw-proton-nix`, select this input's `dw-proton` explicitly: this repository's default is CachyOS, not DW. Remove the separate DW input only after replacing its references, and update only the affected consumer lock inputs. Direct recipe imports must use `proton-cachyos/proton-cachyos.nix` or `dw-proton/dw-proton.nix` with their existing version arguments; the former root recipe and version paths are not retained.
+CachyOS replaces a nightly release whenever its development branch moves and removes older nightlies, so a pinned nightly archive can stop being downloadable within hours. A machine that already has the package in its Nix store keeps working. A build that has to download it fails until the updater pins the newer nightly; update this input and rebuild. Prefer the stable packages if you need builds that always reproduce.
+
+When migrating from `Shochraos/dw-proton-nix`, select this input's `dw-proton` explicitly: this repository's default is CachyOS, not DW. Remove the separate DW input only after replacing its references, and update only the affected consumer lock inputs. Direct recipe imports must use `proton-cachyos/proton-cachyos.nix`, `proton-cachyos-nightly/proton-cachyos-nightly.nix` or `dw-proton/dw-proton.nix` with their existing version arguments; the former root recipe and version paths are not retained.
 
 Report packaging issues here; report game or Proton issues to the relevant [CachyOS](https://github.com/CachyOS/proton-cachyos), [Dawn Winery](https://dawn.wine/dawn-winery/dwproton), or [Valve](https://github.com/ValveSoftware/Proton) upstream.
 
 ## Architecture
 
-One flake exposes separate provider recipes and pinned upstream binary archives, with one shared nixpkgs lock. Each recipe preserves its provider's archive layout and Steam identity. Both remove shipped prefix timestamp markers and redirect Proton's timestamp write to `/dev/null` for the Nix store.
+One flake exposes separate provider recipes and pinned upstream binary archives, with one shared nixpkgs lock. Each recipe preserves its provider's archive layout and Steam identity. All recipes remove shipped prefix timestamp markers and redirect Proton's timestamp write to `/dev/null` for the Nix store.
 
-Package CI builds all three named packages and inspects their installed files without running Proton. A serialized updater validates each provider's candidate, builds the affected packages, and checks their artifacts before publishing accepted pins. These checks do not establish Steam or game compatibility.
+Package CI builds all five named packages and inspects their installed files without running Proton. A serialized updater runs every six hours; it validates each provider's candidate, builds the affected packages, and checks their artifacts before publishing accepted pins. Stable CachyOS and DW candidates come from each upstream's latest stable release, the nightly candidate from CachyOS's newest nightly pre-release. Because CachyOS rebuilds nightlies under the same name, the updater accepts a changed nightly digest for an unchanged version; for stable releases it refuses one. Package CI fails for the nightly packages whenever upstream has replaced the pinned nightly and the updater has not caught up yet. These checks do not establish Steam or game compatibility.
 
 ## License
 
