@@ -2,7 +2,7 @@ name: Update Package Versions
 
 on:
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '0 */6 * * *'
   workflow_dispatch:
 
 permissions:
@@ -57,6 +57,27 @@ jobs:
           done
           cp "$candidate" "$UPDATE_ROOT/accepted/proton-cachyos/versions.json"
           echo 'changed=true' >> "$GITHUB_OUTPUT"
+      - name: Validate CachyOS nightly candidate and both variants
+        id: nightly
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          candidate=$UPDATE_ROOT/cachyos-nightly.json
+          bash scripts/update-versions.sh cachyos-nightly "$candidate"
+          if [[ $(jq -Sc . "$candidate") == "$(jq -Sc . proton-cachyos-nightly/versions.json)" ]]; then
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          tree=$UPDATE_ROOT/cachyos-nightly
+          cp -a "$UPDATE_ROOT/source" "$tree"
+          cp "$candidate" "$tree/proton-cachyos-nightly/versions.json"
+          nix flake check "path:$tree" --no-build --no-write-lock-file --option allow-import-from-derivation false
+          for attribute in proton-cachyos-nightly proton-cachyos-nightly-v3; do
+            output=$(nix build "path:$tree#$attribute" --no-link --print-out-paths --no-write-lock-file --option allow-import-from-derivation false)
+            bash "$tree/scripts/check-package.sh" "$attribute" "$output"
+          done
+          cp "$candidate" "$UPDATE_ROOT/accepted/proton-cachyos-nightly/versions.json"
+          echo 'changed=true' >> "$GITHUB_OUTPUT"
       - name: Validate DW candidate
         id: dw
         continue-on-error: true
@@ -81,12 +102,14 @@ jobs:
         if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
           CACHYOS_CHANGED: ${{ steps.cachyos.outputs.changed }}
+          NIGHTLY_CHANGED: ${{ steps.nightly.outputs.changed }}
           DW_CHANGED: ${{ steps.dw.outputs.changed }}
         run: |
           set -euo pipefail
           nix flake check "path:$UPDATE_ROOT/accepted" --no-build --no-write-lock-file --option allow-import-from-derivation false
           paths=()
           [[ $CACHYOS_CHANGED != true ]] || paths+=(proton-cachyos/versions.json)
+          [[ $NIGHTLY_CHANGED != true ]] || paths+=(proton-cachyos-nightly/versions.json)
           [[ $DW_CHANGED != true ]] || paths+=(dw-proton/versions.json)
           if [[ ${#paths[@]} == 0 ]]; then
             echo 'No validated changes to publish' >> "$GITHUB_STEP_SUMMARY"
@@ -112,12 +135,13 @@ jobs:
           printf 'Published validated pins at %s:\n' "$published" >> "$GITHUB_STEP_SUMMARY"
           printf -- '- %s\n' "${paths[@]}" >> "$GITHUB_STEP_SUMMARY"
       - name: Report provider failures after independent publication
-        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && (steps.cachyos.outcome == 'failure' || steps.dw.outcome == 'failure') }}
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' && (steps.cachyos.outcome == 'failure' || steps.nightly.outcome == 'failure' || steps.dw.outcome == 'failure') }}
         env:
           CACHYOS_OUTCOME: ${{ steps.cachyos.outcome }}
+          NIGHTLY_OUTCOME: ${{ steps.nightly.outcome }}
           DW_OUTCOME: ${{ steps.dw.outcome }}
         run: |
           set -euo pipefail
-          printf 'Provider outcomes: CachyOS=%s; DW=%s. Failed providers retained their accepted pins. Any independently accepted updates were handled before this failure.\n' "$CACHYOS_OUTCOME" "$DW_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
+          printf 'Provider outcomes: CachyOS=%s; CachyOS nightly=%s; DW=%s. Failed providers retained their accepted pins. Any independently accepted updates were handled before this failure.\n' "$CACHYOS_OUTCOME" "$NIGHTLY_OUTCOME" "$DW_OUTCOME" >> "$GITHUB_STEP_SUMMARY"
           echo '::error::At least one provider failed validation; inspect its step logs.'
           exit 1

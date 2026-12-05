@@ -21,6 +21,16 @@ case "$attribute" in
     identity=proton-cachyos-slr
     display=Proton-CachyOS-$version-$arch
     ;;
+  proton-cachyos-nightly | proton-cachyos-nightly-v3)
+    pin=$root/proton-cachyos-nightly/versions.json
+    version=$(jq -er 'select((.base | type) == "string" and (.release | type) == "string" and (.revision | type) == "string") | .base + "-" + .release + "-" + .revision' "$pin")
+    [[ $version =~ ^[0-9]+\.[0-9]+-[0-9]{8}-base-[0-9]+-g[0-9a-f]{7,40}$ ]] || fail 'invalid CachyOS nightly version'
+    arch=x86_64
+    [[ $attribute != proton-cachyos-nightly-v3 ]] || arch=x86_64_v3
+    directory=proton-cachyos-nightly
+    identity=proton-cachyos-nightly
+    display=Proton-CachyOS-Nightly-$version-$arch
+    ;;
   dw-proton)
     pin=$root/dw-proton/versions.json
     version=$(jq -er 'select((.base | type) == "string" and (.release | type) == "string") | .base + "-" + .release' "$pin")
