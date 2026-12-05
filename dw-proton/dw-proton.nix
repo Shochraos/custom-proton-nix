@@ -11,6 +11,8 @@ stdenv.mkDerivation rec {
   archiveName = "dwproton-${version}-x86_64";
   protonDisplayName = "DW-Proton-${version}";
 
+  outputs = [ "out" "steamcompattool" ];
+
   src = fetchurl {
     url = "https://dawn.wine/dawn-winery/dwproton/releases/download/dwproton-${version}/${archiveName}.tar.xz";
     inherit (dwProtonVersions) hash;
@@ -31,6 +33,7 @@ stdenv.mkDerivation rec {
   installPhase = ''
     mkdir -p $out/share/steam/compatibilitytools.d/dw-proton
     mv * $out/share/steam/compatibilitytools.d/dw-proton/
+    ln -s $out/share/steam/compatibilitytools.d/dw-proton $steamcompattool
   '';
 
   meta = with lib; {

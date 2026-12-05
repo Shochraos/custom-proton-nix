@@ -24,6 +24,11 @@ stdenvNoCC.mkDerivation {
   pname = "proton-cachyos-slr-${microArchitecture}";
   inherit version;
 
+  outputs = [
+    "out"
+    "steamcompattool"
+  ];
+
   src = fetchurl {
     url = "https://github.com/CachyOS/proton-cachyos/releases/download/${tag}/${archive}.tar.xz";
     hash = hashes.${microArchitecture};
@@ -49,6 +54,7 @@ stdenvNoCC.mkDerivation {
 
     mkdir -p $out/share/steam/compatibilitytools.d
     mv ${archive} $out/share/steam/compatibilitytools.d/${toolName}
+    ln -s $out/share/steam/compatibilitytools.d/${toolName} $steamcompattool
 
     runHook postInstall
   '';
