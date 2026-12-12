@@ -1,9 +1,9 @@
 {
   "base": "11.0",
   "release": "20261203",
-  "revision": "base-241-ga6435746",
+  "revision": "base-244-g204a4679",
   "hashes": {
-    "x86_64": "sha512-uvOEg/4taa+SLfXWkDER7wh7bXjFzbATFNF973fE5260lhxH0cC0k+Z74Fp4khNRCVGTvNYFsqvT/H1vkAe82g==",
-    "x86_64_v3": "sha512-rlryw4a4j8Mn7PkEM0tqbHn6dCLKwOERilxoCx9wFIPecx/tmpn05xXMTVHpss2Rzkq0g8tw9x3+sd0CuC1Bhw=="
+    "x86_64": "sha512-109gRIibWwJkHrJya/Mwnj/OwZLVBs/jfvM/IMNbiUETaWGmXcIDXjYguObRIMgyBQreBPLxUalo97setN1aKQ==",
+    "x86_64_v3": "sha512-d09sDn4hLGLQPz6WQ7gAKaFTdJxJt9wUVXgC4fqEyoQpLfBAOvuRhEzbNZReo+/pY7sFlekXyot/lvxnq6zROA=="
   }
 }
