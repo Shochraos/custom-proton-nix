@@ -6,7 +6,7 @@ fail() {
   exit 1
 }
 
-[[ $# == 2 ]] || fail 'usage: update-versions.sh <cachyos|cachyos-nightly|dw> <candidate-output>'
+[[ $# == 2 ]] || fail 'usage: update-versions.sh <cachyos|dw> <candidate-output>'
 provider=$1
 output=$2
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
@@ -18,13 +18,6 @@ case "$provider" in
     api=https://api.github.com/repos/CachyOS/proton-cachyos/releases/latest
     tag_pattern='cachyos-([0-9]+\.[0-9]+)-([0-9]{8})-slr'
     ;;
-  cachyos-nightly)
-    pin=$root/proton-cachyos-nightly/versions.json
-    api='https://api.github.com/repos/CachyOS/proton-cachyos/releases?per_page=30'
-    tag_pattern='cachyos-([0-9]+\.[0-9]+)-([0-9]{8})-nightly'
-    prerelease=true
-    same_version_rebuilds=true
-    ;;
   dw)
     pin=$root/dw-proton/versions.json
     api=https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases/latest
@@ -32,7 +25,7 @@ case "$provider" in
     ;;
   *) fail "unknown provider: $provider" ;;
 esac
-for accepted in "$root/proton-cachyos/versions.json" "$root/proton-cachyos-nightly/versions.json" "$root/dw-proton/versions.json"; do
+for accepted in "$root/proton-cachyos/versions.json" "$root/dw-proton/versions.json"; do
   [[ $(realpath -m -- "$output") != "$(realpath -m -- "$accepted")" ]] || fail 'candidate output must not replace an accepted pin'
 done
 [[ ! -d $output ]] || fail 'candidate output must be a file, not a directory'
@@ -107,21 +100,6 @@ case "$provider" in
       '{base: $base, release: $release, hashes: {x86_64: $baseline, x86_64_v3: $v3}}' >"$work/candidate.json"
     schema='keys == ["base", "hashes", "release"] and (.base | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
       (.release | type == "string" and test("^[0-9]{8}$")) and '"$cachyos_hash_schema"
-    ;;
-  cachyos-nightly)
-    revision=$(jq -er --arg stem "proton-cachyos-$base-$release-" '
-      [.assets[].name | select(startswith($stem) and endswith("-x86_64.tar.xz")) | ltrimstr($stem) | rtrimstr("-x86_64.tar.xz")] |
-      if length == 1 then .[0] else error("expected exactly one x86_64 nightly archive") end
-    ' "$work/release.json") || fail "cannot determine $provider revision"
-    [[ $revision =~ ^base-[0-9]+-g[0-9a-f]{7,40}$ ]] || fail "unsupported $provider revision: $revision"
-    version=$base-$release-$revision
-    cachyos_hashes "$tag" "proton-cachyos-$version"
-    jq -n --arg base "$base" --arg release "$release" --arg revision "$revision" \
-      --arg baseline "${hashes[x86_64]}" --arg v3 "${hashes[x86_64_v3]}" \
-      '{base: $base, release: $release, revision: $revision, hashes: {x86_64: $baseline, x86_64_v3: $v3}}' >"$work/candidate.json"
-    schema='keys == ["base", "hashes", "release", "revision"] and (.base | type == "string" and test("^[0-9]+\\.[0-9]+$")) and
-      (.release | type == "string" and test("^[0-9]{8}$")) and (.revision | type == "string" and test("^base-[0-9]+-g[0-9a-f]{7,40}$")) and
-      '"$cachyos_hash_schema"
     ;;
   dw)
     archive=dwproton-$base-$release-x86_64.tar.xz

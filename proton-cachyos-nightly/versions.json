@@ -1,9 +1,0 @@
-{
-  "base": "11.0",
-  "release": "20261203",
-  "revision": "base-241-g250e3cbc",
-  "hashes": {
-    "x86_64": "sha512-0PlVQhOlXbALQIekFxgG26i5qMfo+SqrQeC9kFmAbsqiZe5ZbFsUhaqrrQjS/rQpm2gk54F4Vj8m5xiUE0ldYg==",
-    "x86_64_v3": "sha512-4aExEXZPE1mSqODe8PW07X4AlhWO6pUw1QzYLuwqKAu6A7ugxtbpIkR9zgS/tion6HVcmfeHszBs/O6UKotLwA=="
-  }
-}
