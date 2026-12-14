@@ -10,8 +10,6 @@ fail() {
 provider=$1
 output=$2
 root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
-prerelease=false
-same_version_rebuilds=false
 case "$provider" in
   cachyos)
     pin=$root/proton-cachyos/versions.json
@@ -72,19 +70,8 @@ cachyos_hashes() {
 cachyos_hash_schema='(.hashes | type == "object" and keys == ["x86_64", "x86_64_v3"] and
   all(.[]; type == "string" and test("^sha512-[A-Za-z0-9+/]{86}==$")))'
 
-fetch "$api" "$work/response.json"
-if [[ $prerelease == true ]]; then
-  jq -e --arg pattern "$tag_pattern" '
-    if type != "array" then error("release list expected") else
-      [.[] | select(type == "object" and .draft == false and .prerelease == true and
-        (.published_at | type == "string") and (.tag_name | type == "string" and test("\\A" + $pattern + "\\z")))] |
-      sort_by(.published_at) | last // error("no matching pre-release")
-    end
-  ' "$work/response.json" >"$work/release.json" || fail "no $provider pre-release found"
-else
-  cp -- "$work/response.json" "$work/release.json"
-fi
-jq -e --argjson prerelease "$prerelease" 'type == "object" and .draft == false and .prerelease == $prerelease and
+fetch "$api" "$work/release.json"
+jq -e 'type == "object" and .draft == false and .prerelease == false and
   (.tag_name | type == "string") and (.assets | type == "array") and
   all(.assets[]; type == "object" and (.name | type == "string") and (.browser_download_url | type == "string"))' "$work/release.json" >/dev/null || fail 'invalid release object'
 jq -e --arg pattern "$tag_pattern" '.tag_name | test("\\A" + $pattern + "\\z")' "$work/release.json" >/dev/null || fail "unsupported $provider tag"
@@ -116,9 +103,8 @@ jq -e "$schema" "$pin" >/dev/null || fail 'invalid accepted pin schema'
 jq -e "$schema" "$work/candidate.json" >/dev/null || fail 'invalid candidate schema'
 if [[ $(jq -Sc . "$pin") == "$(jq -Sc . "$work/candidate.json")" ]]; then
   printf '%s: no change\n' "$provider"
-elif [[ $(jq -r '[.base, .release, (.revision // empty)] | join("-")' "$pin") == "$version" ]]; then
-  [[ $same_version_rebuilds == true ]] || fail "same version has a changed digest: $version; investigate upstream"
-  printf '%s: candidate %s (%s, rebuilt upstream)\n' "$provider" "$tag" "$version"
+elif [[ $(jq -r '.base + "-" + .release' "$pin") == "$version" ]]; then
+  fail "same version has a changed digest: $version; investigate upstream"
 else
   printf '%s: candidate %s (%s)\n' "$provider" "$tag" "$version"
 fi
