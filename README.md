@@ -52,7 +52,7 @@ Report packaging issues here; report game or Proton issues to the relevant [Cach
 
 One flake exposes separate provider recipes and pinned upstream binary archives, with one shared nixpkgs lock. Each recipe preserves its provider's archive layout and Steam identity. All recipes remove shipped prefix timestamp markers and redirect Proton's timestamp write to `/dev/null` for the Nix store. Each package also has a `steamcompattool` output that points at its tool directory, which is the output `programs.steam.extraCompatPackages` reads; the default output keeps the `share/steam/compatibilitytools.d` layout for `STEAM_EXTRA_COMPAT_TOOLS_PATHS` users.
 
-Package CI builds all three named packages and inspects their installed files without running Proton. A serialized updater runs every six hours; it validates each provider's candidate, builds the affected packages, and checks their artifacts before publishing accepted pins. CachyOS and DW candidates come from each upstream's latest stable release; the updater refuses a changed digest for an unchanged version. These checks do not establish Steam or game compatibility.
+Package CI builds all three named packages and inspects their installed files without running Proton. A serialized updater runs once a day; it validates each provider's candidate, builds the affected packages, and checks their artifacts before publishing accepted pins. CachyOS and DW candidates come from each upstream's latest stable release; the updater refuses a changed digest for an unchanged version. These checks do not establish Steam or game compatibility.
 
 ## License
 
