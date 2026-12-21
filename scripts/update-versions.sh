@@ -18,7 +18,7 @@ case "$provider" in
     ;;
   dw)
     pin=$root/dw-proton/versions.json
-    api=https://dawn.wine/api/v1/repos/dawn-winery/dwproton/releases/latest
+    api=https://api.github.com/repos/dawn-winery/dwproton-mirror/releases/latest
     tag_pattern='dwproton-([0-9]+\.[0-9]+)-([0-9]+)'
     ;;
   *) fail "unknown provider: $provider" ;;
@@ -34,6 +34,13 @@ trap 'rm -rf -- "$work"; if [[ -n $output_tmp ]]; then rm -f -- "$output_tmp"; f
 
 fetch() {
   curl --fail --silent --show-error --location --proto '=https' --proto-redir '=https' --connect-timeout 30 --max-time 900 "$1" --output "$2"
+}
+
+fetch_release() {
+  local headers=('Accept: application/vnd.github+json' 'X-GitHub-Api-Version: 2022-11-28')
+  [[ -z ${GITHUB_TOKEN:-} ]] || headers+=("Authorization: Bearer $GITHUB_TOKEN")
+  printf '%s\n' "${headers[@]}" |
+    curl --fail --silent --show-error --proto '=https' --connect-timeout 30 --max-time 120 --header @- "$api" --output "$1"
 }
 
 asset() {
@@ -70,7 +77,7 @@ cachyos_hashes() {
 cachyos_hash_schema='(.hashes | type == "object" and keys == ["x86_64", "x86_64_v3"] and
   all(.[]; type == "string" and test("^sha512-[A-Za-z0-9+/]{86}==$")))'
 
-fetch "$api" "$work/release.json"
+fetch_release "$work/release.json"
 jq -e 'type == "object" and .draft == false and .prerelease == false and
   (.tag_name | type == "string") and (.assets | type == "array") and
   all(.assets[]; type == "object" and (.name | type == "string") and (.browser_download_url | type == "string"))' "$work/release.json" >/dev/null || fail 'invalid release object'
@@ -90,9 +97,11 @@ case "$provider" in
     ;;
   dw)
     archive=dwproton-$base-$release-x86_64.tar.xz
-    url=$(asset "$archive" "https://dawn.wine/dawn-winery/dwproton/releases/download/$tag/$archive")
-    fetch "$url" "$work/archive.tar.xz"
-    hash=$(nix hash file --type sha256 --sri "$work/archive.tar.xz")
+    asset "$archive" "https://github.com/dawn-winery/dwproton-mirror/releases/download/$tag/$archive" >/dev/null
+    digest=$(jq -er --arg name "$archive" '
+      .assets[] | select(.name == $name) | .digest | select(type == "string" and test("\\Asha256:[0-9a-f]{64}\\z"))
+    ' "$work/release.json") || fail "missing SHA-256 digest: $archive"
+    hash=$(nix hash convert --hash-algo sha256 --to sri "${digest#sha256:}")
     jq -n --arg base "$base" --arg release "$release" --arg hash "$hash" \
       '{base: $base, release: $release, hash: $hash}' >"$work/candidate.json"
     schema='keys == ["base", "hash", "release"] and (.base | type == "string" and test("^[0-9]+\\.[0-9]+$")) and

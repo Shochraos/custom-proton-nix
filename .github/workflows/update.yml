@@ -39,6 +39,8 @@ jobs:
       - name: Validate CachyOS candidate and both variants
         id: cachyos
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           candidate=$UPDATE_ROOT/cachyos.json
@@ -60,6 +62,8 @@ jobs:
       - name: Validate DW candidate
         id: dw
         continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           candidate=$UPDATE_ROOT/dw.json

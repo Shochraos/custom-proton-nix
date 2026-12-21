@@ -14,7 +14,10 @@ stdenv.mkDerivation rec {
   outputs = [ "out" "steamcompattool" ];
 
   src = fetchurl {
-    url = "https://dawn.wine/dawn-winery/dwproton/releases/download/dwproton-${version}/${archiveName}.tar.xz";
+    urls = [
+      "https://github.com/dawn-winery/dwproton-mirror/releases/download/dwproton-${version}/${archiveName}.tar.xz"
+      "https://dawn.wine/dawn-winery/dwproton/releases/download/dwproton-${version}/${archiveName}.tar.xz"
+    ];
     inherit (dwProtonVersions) hash;
   };
 
